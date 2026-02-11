@@ -3,6 +3,16 @@
   "defaultHelp": "1.打开要登录的应用，注销当前登录。\n2.登录页如有用户协议等，勾选后游戏切换后台\n3.切换到扫码APP，出现二维码后点击分享给对方\n4.在扫码APP内等待对方扫码授权就可以自动跳转并登录应用。\n5.如果跳转后没有自动登录，请杀掉游戏进程，重新打开应用查看。\n6.如果还是没登录，请仔细检查步骤，步骤没错，那就是工具失效了。",
   "game": [
     {
+      "name": "咸鱼之王",
+      "py": "xyzw",
+      "appId": "wxfb0d5667e5cb1c44",
+      "bundleId": "com.hortor.games.xyzw",
+      "pkg": "com.hortor.games.xyzw",
+      "cls": "",
+      "help": "",
+      "icon": "https://www.jdl8.com/storage/202209/240691488272389febc2156e52fa4a08.png"
+    },
+    {
       "name": "王者荣耀",
       "py": "wzry",
       "appId": "wx95a3a4d7c627e07d",

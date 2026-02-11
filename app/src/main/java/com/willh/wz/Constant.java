@@ -22,5 +22,13 @@ public class Constant {
     public static final String SERVER = "https://q.willh.cn//graw/Willh92/GameWxQRlogin/main/";
     public static final String API_VERSION = SERVER + "config/v.json";
     public static final String API_MENU = SERVER + "games/gameList2-min.json";
+    
+    // 默认云端配置地址
+    public static final String DEFAULT_API_MENU = API_MENU;
+    
+    // 配置来源相关常量
+    public static final String CONFIG_SOURCE_TYPE = "config_source_type";
+    public static final String CONFIG_REMOTE_URL = "config_remote_url";
+    public static final String CONFIG_LOCAL_FILE_PATH = "config_local_file_path";
 
 }

@@ -1,6 +1,8 @@
 package com.willh.wz.util;
 
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.AsyncTask;
 import android.text.TextUtils;
 
@@ -10,8 +12,12 @@ import com.willh.wz.bean.Games;
 import com.willh.wz.bean.JsonParse;
 import com.willh.wz.bean.MenuList;
 import com.willh.wz.bean.Version;
+import com.willh.wz.fragment.ConfigSourceDialogFragment;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.lang.reflect.ParameterizedType;
 import java.util.Collections;
 import java.util.Map;
@@ -58,6 +64,69 @@ public class MenuUtil {
 
     public static NetGetTask<MenuList> getMenuTask(NetCallBack<MenuList> callback) {
         return new NetGetTask<>(Constant.API_MENU, callback);
+    }
+
+    /**
+     * 获取菜单任务 - 支持自定义URL
+     */
+    public static NetGetTask<MenuList> getMenuTask(String customUrl, NetCallBack<MenuList> callback) {
+        return new NetGetTask<>(customUrl, callback);
+    }
+
+    /**
+     * 获取配置的菜单来源类型
+     */
+    public static int getConfigSourceType(Context context) {
+        SharedPreferences config = context.getSharedPreferences("config", Context.MODE_PRIVATE);
+        return config.getInt(Constant.CONFIG_SOURCE_TYPE, ConfigSourceDialogFragment.SOURCE_REMOTE);
+    }
+
+    /**
+     * 获取配置的远程URL
+     */
+    public static String getConfigRemoteUrl(Context context) {
+        SharedPreferences config = context.getSharedPreferences("config", Context.MODE_PRIVATE);
+        return config.getString(Constant.CONFIG_REMOTE_URL, Constant.DEFAULT_API_MENU);
+    }
+
+    /**
+     * 获取配置的本地文件路径
+     */
+    public static String getConfigLocalFilePath(Context context) {
+        SharedPreferences config = context.getSharedPreferences("config", Context.MODE_PRIVATE);
+        return config.getString(Constant.CONFIG_LOCAL_FILE_PATH, "");
+    }
+
+    /**
+     * 从本地文件读取菜单
+     */
+    public static MenuList getMenuFromLocalFile(Context context, String uriString) {
+        MenuList menuList = null;
+        try {
+            Uri uri = Uri.parse(uriString);
+            InputStream inputStream = context.getContentResolver().openInputStream(uri);
+            if (inputStream != null) {
+                BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    sb.append(line);
+                }
+                reader.close();
+                inputStream.close();
+                String json = sb.toString();
+                if (!TextUtils.isEmpty(json)) {
+                    menuList = MenuList.parseFormJson(null, json);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        if (menuList == null) {
+            menuList = new MenuList();
+            menuList.menu = DEFAULT_GAMES;
+        }
+        return menuList;
     }
 
     @SuppressWarnings("all")

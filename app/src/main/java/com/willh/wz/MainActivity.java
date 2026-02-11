@@ -32,6 +32,7 @@ import android.widget.Toast;
 import com.willh.wz.bean.GameInfo;
 import com.willh.wz.bean.MenuList;
 import com.willh.wz.bean.Version;
+import com.willh.wz.fragment.ConfigSourceDialogFragment;
 import com.willh.wz.fragment.MenuDialogFragment;
 import com.willh.wz.fragment.MsgDialogFragment;
 import com.willh.wz.fragment.ProgressDialogFragment;
@@ -173,6 +174,9 @@ public class MainActivity extends Activity implements MenuDialogFragment.MenuCli
             return true;
         } else if (item.getItemId() == R.id.identity) {
             showIdentityDialog();
+            return true;
+        } else if (item.getItemId() == R.id.config_source) {
+            showConfigSourceDialog();
             return true;
         } else {
             GameInfo gameInfo = mMenuList.menu.get(item.getTitle().toString());
@@ -591,6 +595,95 @@ public class MainActivity extends Activity implements MenuDialogFragment.MenuCli
                     });
         }
         mIdentityDialog.showAllowingStateLoss(getFragmentManager(), "IdentityDialog");
+    }
+
+    private ConfigSourceDialogFragment mConfigSourceDialog;
+
+    private void showConfigSourceDialog() {
+        if (mConfigSourceDialog == null) {
+            mConfigSourceDialog = ConfigSourceDialogFragment.newInstance();
+            mConfigSourceDialog.setOnConfigSourceSelectedListener((sourceType, sourcePath) -> {
+                // 配置已更改，重新加载菜单
+                loadMenuByConfigSource();
+            });
+        }
+        mConfigSourceDialog.showAllowingStateLoss(getFragmentManager(), "ConfigSourceDialog");
+    }
+
+    private void loadMenuByConfigSource() {
+        int sourceType = MenuUtil.getConfigSourceType(this);
+        if (sourceType == ConfigSourceDialogFragment.SOURCE_LOCAL) {
+            // 本地文件
+            String localPath = MenuUtil.getConfigLocalFilePath(this);
+            if (!TextUtils.isEmpty(localPath)) {
+                showProgressDialog();
+                new Thread(() -> {
+                    MenuList menuList = MenuUtil.getMenuFromLocalFile(MainActivity.this, localPath);
+                    runOnUiThread(() -> {
+                        dismissProgressDialog();
+                        mMenuList = menuList;
+                        if (mMenuAdapter != null) {
+                            mMenuAdapter.clear();
+                            mMenuAdapter.addAll(menuList.menu.values());
+                            mMenuAdapter.getFilter().filter(null);
+                        }
+                        if (mMenuDialog != null) {
+                            mMenuDialog.resetView();
+                        }
+                        selectGame(null);
+                    });
+                }).start();
+            }
+        } else {
+            // 云端URL
+            String remoteUrl = MenuUtil.getConfigRemoteUrl(this);
+            updateMenuFromUrl(remoteUrl, false);
+        }
+    }
+
+    private void updateMenuFromUrl(String url, boolean first) {
+        if (mMenuTask != null) {
+            mMenuTask.cancel(false);
+        }
+        mMenuTask = MenuUtil.getMenuTask(url, new MenuUtil.NetCallBack<MenuList>() {
+            @Override
+            public void onPreExecute() {
+                super.onPreExecute();
+                showProgressDialog();
+            }
+
+            @Override
+            public MenuList onNetResult(String result, MenuList menuList) {
+                if (menuList == null || menuList.menu == null) {
+                    menuList = MenuUtil.getMenu(MainActivity.this);
+                } else {
+                    boolean save = FileUtil.saveToFile(new File(MainActivity.this.getFilesDir(), Constant.FILE_MENU), result);
+                    if (save)
+                        getConfig().edit().putInt(Constant.CONFIG_LIST_VERSION, menuList.version).apply();
+                }
+                return super.onNetResult(result, menuList);
+            }
+
+            @Override
+            public void onExecuted(MenuList menuList) {
+                super.onExecuted(menuList);
+                mMenuList = menuList;
+                if (mMenuAdapter != null) {
+                    mMenuAdapter.clear();
+                    mMenuAdapter.addAll(menuList.menu.values());
+                    mMenuAdapter.getFilter().filter(null);
+                }
+                if (mMenuDialog != null) {
+                    mMenuDialog.resetView();
+                }
+                selectGame(null);
+                dismissProgressDialog();
+                if (first)
+                    checkVersion();
+            }
+
+        });
+        mMenuTask.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
     }
 
     private ProgressDialogFragment mProgressDialog;
