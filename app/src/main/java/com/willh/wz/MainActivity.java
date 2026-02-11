@@ -99,14 +99,61 @@ public class MainActivity extends Activity implements MenuDialogFragment.MenuCli
 
     private void initMenu(Version version) {
         mVersion = version;
-        int menuVersion = getConfig().getInt(Constant.CONFIG_LIST_VERSION, -1);
-        if (menuVersion == -1) { //本地没有
-            updateMenu(true);
+        int sourceType = MenuUtil.getConfigSourceType(this);
+        
+        if (sourceType == ConfigSourceDialogFragment.SOURCE_BUILTIN) {
+            // 内置配置 - 从 assets 加载
+            loadMenuFromAssets(true);
+        } else if (sourceType == ConfigSourceDialogFragment.SOURCE_LOCAL) {
+            // 本地文件
+            String localPath = MenuUtil.getConfigLocalFilePath(this);
+            if (!TextUtils.isEmpty(localPath)) {
+                loadMenuFromLocalFile(localPath, true);
+            } else {
+                // 没有配置本地文件，使用内置配置
+                loadMenuFromAssets(true);
+            }
         } else {
-            mMenuList = MenuUtil.getMenu(this);
-            selectGame(mMenuList.menu.get(getConfig().getString(Constant.CONFIG_GAME, "")));
-            checkVersion();
+            // 云端配置
+            int menuVersion = getConfig().getInt(Constant.CONFIG_LIST_VERSION, -1);
+            if (menuVersion == -1) { //本地没有缓存
+                updateMenu(true);
+            } else {
+                mMenuList = MenuUtil.getMenu(this);
+                selectGame(mMenuList.menu.get(getConfig().getString(Constant.CONFIG_GAME, "")));
+                checkVersion();
+            }
         }
+    }
+
+    private void loadMenuFromAssets(boolean first) {
+        showProgressDialog();
+        new Thread(() -> {
+            MenuList menuList = MenuUtil.getMenuFromAssets(MainActivity.this);
+            runOnUiThread(() -> {
+                dismissProgressDialog();
+                mMenuList = menuList;
+                selectGame(mMenuList.menu.get(getConfig().getString(Constant.CONFIG_GAME, "")));
+                if (first) {
+                    checkVersion();
+                }
+            });
+        }).start();
+    }
+
+    private void loadMenuFromLocalFile(String localPath, boolean first) {
+        showProgressDialog();
+        new Thread(() -> {
+            MenuList menuList = MenuUtil.getMenuFromLocalFile(MainActivity.this, localPath);
+            runOnUiThread(() -> {
+                dismissProgressDialog();
+                mMenuList = menuList;
+                selectGame(mMenuList.menu.get(getConfig().getString(Constant.CONFIG_GAME, "")));
+                if (first) {
+                    checkVersion();
+                }
+            });
+        }).start();
     }
 
     private SharedPreferences getConfig() {
@@ -612,7 +659,26 @@ public class MainActivity extends Activity implements MenuDialogFragment.MenuCli
 
     private void loadMenuByConfigSource() {
         int sourceType = MenuUtil.getConfigSourceType(this);
-        if (sourceType == ConfigSourceDialogFragment.SOURCE_LOCAL) {
+        if (sourceType == ConfigSourceDialogFragment.SOURCE_BUILTIN) {
+            // 内置配置
+            showProgressDialog();
+            new Thread(() -> {
+                MenuList menuList = MenuUtil.getMenuFromAssets(MainActivity.this);
+                runOnUiThread(() -> {
+                    dismissProgressDialog();
+                    mMenuList = menuList;
+                    if (mMenuAdapter != null) {
+                        mMenuAdapter.clear();
+                        mMenuAdapter.addAll(menuList.menu.values());
+                        mMenuAdapter.getFilter().filter(null);
+                    }
+                    if (mMenuDialog != null) {
+                        mMenuDialog.resetView();
+                    }
+                    selectGame(null);
+                });
+            }).start();
+        } else if (sourceType == ConfigSourceDialogFragment.SOURCE_LOCAL) {
             // 本地文件
             String localPath = MenuUtil.getConfigLocalFilePath(this);
             if (!TextUtils.isEmpty(localPath)) {

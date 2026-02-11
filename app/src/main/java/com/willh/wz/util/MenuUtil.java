@@ -78,7 +78,7 @@ public class MenuUtil {
      */
     public static int getConfigSourceType(Context context) {
         SharedPreferences config = context.getSharedPreferences("config", Context.MODE_PRIVATE);
-        return config.getInt(Constant.CONFIG_SOURCE_TYPE, ConfigSourceDialogFragment.SOURCE_REMOTE);
+        return config.getInt(Constant.CONFIG_SOURCE_TYPE, ConfigSourceDialogFragment.SOURCE_BUILTIN);
     }
 
     /**
@@ -118,6 +118,26 @@ public class MenuUtil {
                 if (!TextUtils.isEmpty(json)) {
                     menuList = MenuList.parseFormJson(null, json);
                 }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        if (menuList == null) {
+            menuList = new MenuList();
+            menuList.menu = DEFAULT_GAMES;
+        }
+        return menuList;
+    }
+
+    /**
+     * 从内置 assets/gameList.json 读取菜单
+     */
+    public static MenuList getMenuFromAssets(Context context) {
+        MenuList menuList = null;
+        try {
+            String json = FileUtil.getAssetsJson(context);
+            if (!TextUtils.isEmpty(json)) {
+                menuList = MenuList.parseFormJson(null, json);
             }
         } catch (Exception e) {
             e.printStackTrace();

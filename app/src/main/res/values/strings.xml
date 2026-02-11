@@ -15,6 +15,7 @@
     <!-- 配置来源相关 -->
     <string name="config_source">配置</string>
     <string name="config_source_title">配置文件来源</string>
+    <string name="config_source_builtin">内置配置文件（默认）</string>
     <string name="config_source_local">本地配置文件</string>
     <string name="config_source_remote">云端配置文件</string>
     <string name="config_remote_url_hint">云端配置地址（支持手动修改）：</string>

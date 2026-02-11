@@ -29,13 +29,15 @@ import com.willh.wz.util.DimenUtil;
 
 public class ConfigSourceDialogFragment extends BaseDialogFragment implements View.OnClickListener {
 
-    public static final int SOURCE_LOCAL = 0;
-    public static final int SOURCE_REMOTE = 1;
+    public static final int SOURCE_BUILTIN = 0;  // 内置配置
+    public static final int SOURCE_LOCAL = 1;    // 本地文件
+    public static final int SOURCE_REMOTE = 2;   // 云端配置
 
     private static final int REQUEST_CODE_SELECT_FILE = 1001;
 
     private View contextView;
     private RadioGroup rgSource;
+    private RadioButton rbBuiltin;
     private RadioButton rbLocal;
     private RadioButton rbRemote;
     private LinearLayout llRemoteUrl;
@@ -67,6 +69,7 @@ public class ConfigSourceDialogFragment extends BaseDialogFragment implements Vi
             contextView = LayoutInflater.from(getActivity()).inflate(R.layout.dialog_config_source, null);
 
             rgSource = contextView.findViewById(R.id.rg_source);
+            rbBuiltin = contextView.findViewById(R.id.rb_builtin);
             rbLocal = contextView.findViewById(R.id.rb_local);
             rbRemote = contextView.findViewById(R.id.rb_remote);
             llRemoteUrl = contextView.findViewById(R.id.ll_remote_url);
@@ -82,7 +85,10 @@ public class ConfigSourceDialogFragment extends BaseDialogFragment implements Vi
             btnConfirm.setOnClickListener(this);
 
             rgSource.setOnCheckedChangeListener((group, checkedId) -> {
-                if (checkedId == R.id.rb_local) {
+                if (checkedId == R.id.rb_builtin) {
+                    llLocalFile.setVisibility(View.GONE);
+                    llRemoteUrl.setVisibility(View.GONE);
+                } else if (checkedId == R.id.rb_local) {
                     llLocalFile.setVisibility(View.VISIBLE);
                     llRemoteUrl.setVisibility(View.GONE);
                 } else if (checkedId == R.id.rb_remote) {
@@ -113,11 +119,15 @@ public class ConfigSourceDialogFragment extends BaseDialogFragment implements Vi
             config = getActivity().getSharedPreferences("config", Context.MODE_PRIVATE);
         }
 
-        int sourceType = config.getInt(Constant.CONFIG_SOURCE_TYPE, SOURCE_REMOTE);
+        int sourceType = config.getInt(Constant.CONFIG_SOURCE_TYPE, SOURCE_BUILTIN);
         String remoteUrl = config.getString(Constant.CONFIG_REMOTE_URL, Constant.DEFAULT_API_MENU);
         String localPath = config.getString(Constant.CONFIG_LOCAL_FILE_PATH, "");
 
-        if (sourceType == SOURCE_LOCAL) {
+        if (sourceType == SOURCE_BUILTIN) {
+            rbBuiltin.setChecked(true);
+            llLocalFile.setVisibility(View.GONE);
+            llRemoteUrl.setVisibility(View.GONE);
+        } else if (sourceType == SOURCE_LOCAL) {
             rbLocal.setChecked(true);
             llLocalFile.setVisibility(View.VISIBLE);
             llRemoteUrl.setVisibility(View.GONE);
@@ -221,9 +231,12 @@ public class ConfigSourceDialogFragment extends BaseDialogFragment implements Vi
 
     private void saveAndApplyConfig() {
         int sourceType;
-        String sourcePath;
+        String sourcePath = "";
 
-        if (rbLocal.isChecked()) {
+        if (rbBuiltin.isChecked()) {
+            sourceType = SOURCE_BUILTIN;
+            sourcePath = "";  // 内置配置不需要路径
+        } else if (rbLocal.isChecked()) {
             sourceType = SOURCE_LOCAL;
             if (TextUtils.isEmpty(selectedLocalFilePath)) {
                 Toast.makeText(getActivity(), R.string.config_please_select_file, Toast.LENGTH_SHORT).show();
@@ -247,7 +260,7 @@ public class ConfigSourceDialogFragment extends BaseDialogFragment implements Vi
         editor.putInt(Constant.CONFIG_SOURCE_TYPE, sourceType);
         if (sourceType == SOURCE_LOCAL) {
             editor.putString(Constant.CONFIG_LOCAL_FILE_PATH, sourcePath);
-        } else {
+        } else if (sourceType == SOURCE_REMOTE) {
             editor.putString(Constant.CONFIG_REMOTE_URL, sourcePath);
         }
         editor.apply();

@@ -31,6 +31,15 @@
         android:orientation="vertical">
 
         <RadioButton
+            android:id="@+id/rb_builtin"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="8dp"
+            android:text="@string/config_source_builtin"
+            android:textColor="@color/text_black"
+            android:textSize="14sp" />
+
+        <RadioButton
             android:id="@+id/rb_local"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
